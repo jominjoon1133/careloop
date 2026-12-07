@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CareLoop · 카페 주문 연습</title>
+  <meta name="description" content="내 속도로 연습하는 카페 주문과 단계별 도움">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f5f0;
+      --white: #fff;
+      --ink: #152d28;
+      --soft-ink: #40564e;
+      --line: #dce5dc;
+      --green: #176449;
+      --mint: #e3f4ea;
+      --dark: #18342c;
+      --dark-line: #426053;
+      --dark-text: #d3e5db;
+      --amber: #8d420f;
+      --amber-bg: #fff1db;
+      --radius: 22px;
+      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      font-synthesis: none;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 3px solid #b96a24;
+      outline-offset: 3px;
+    }
+    [hidden] { display: none !important; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    .wrap { max-width: 1360px; margin: 0 auto; padding-inline: clamp(18px, 3.7vw, 54px); }
+    .topbar { background: #fbfcf9; border-bottom: 1px solid var(--line); }
+    .topbar .wrap { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 24px; font-weight: 790; letter-spacing: -.06em; }
+    .brand-tile {
+      display: grid; place-items: center; width: 39px; height: 39px; border-radius: 12px;
+      background: var(--green); color: #fff;
+    }
+    .loop { width: 23px; height: 13px; position: relative; transform: rotate(-27deg); }
+    .loop::before, .loop::after {
+      content: ""; position: absolute; top: 0; width: 14px; height: 13px; border: 2px solid currentColor; border-radius: 50%;
+    }
+    .loop::before { left: 0; } .loop::after { right: 0; }
+    .top-actions, .actions, .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+    .top-actions { justify-content: flex-end; }
+    .button {
+      display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 46px;
+      border: 1px solid #c5d4c9; border-radius: 12px; padding: 8px 15px; background: #fff;
+      color: var(--ink); font-weight: 700; text-align: center; line-height: 1.35;
+      transition: background .15s, border-color .15s, box-shadow .15s;
+    }
+    .button:hover:not(:disabled) { background: #edf5ee; border-color: #819f8c; }
+    .button.primary { color: #fff; background: var(--green); border-color: var(--green); min-height: 51px; }
+    .button.primary:hover:not(:disabled) { background: #0d513a; }
+    .button.primary:disabled { background: #e9eeea; border-color: #e9eeea; color: #5e7065; }
+    .button[aria-pressed="true"] { background: var(--mint); border-color: var(--green); color: #15563e; }
+    .status {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 5px 11px;
+      color: #365044; background: #eaf0e9; border: 1px solid #e0e9df; border-radius: 999px;
+      font-size: 13px; font-weight: 700; line-height: 1.35; white-space: nowrap;
+    }
+    .status[data-tone="active"] { background: var(--mint); border-color: #cbe9d6; color: #185f45; }
+    .status[data-tone="attention"] { color: var(--amber); background: var(--amber-bg); border-color: #f4d8ac; }
+    .intro { padding-block: 25px 20px; }
+    .intro h1 { font-size: clamp(27px, 3.7vw, 42px); line-height: 1.22; letter-spacing: -.055em; }
+    .intro p { color: var(--soft-ink); margin-top: 5px; font-size: 16px; }
+    .layout {
+      display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+      gap: 17px; align-items: start;
+    }
+    .panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); min-width: 0; }
+    .order { display: flex; flex-direction: column; min-height: 572px; }
+    .order-top { padding: 19px 23px 0; }
+    .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+    .steps li {
+      display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 43px; padding: 4px;
+      border-radius: 10px; background: #f1f4ef; color: #516558; font-size: 14px; font-weight: 700;
+    }
+    .steps b { font-size: 12px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e0e9df; }
+    .steps li[aria-current="step"] { color: #fff; background: var(--green); }
+    .steps li[aria-current="step"] b { background: #d9f3e5; color: #16563f; }
+    .steps li.done { background: #e7f3eb; color: #235e46; }
+    .order-body { padding: 23px clamp(18px, 2.15vw, 29px) 18px; flex: 1; }
+    .order-body h2 { font-size: clamp(24px, 2.5vw, 32px); line-height: 1.26; letter-spacing: -.045em; }
+    .order-sub { color: var(--soft-ink); margin-top: 4px; font-size: 16px; }
+    .choices { display: grid; grid-template-columns: repeat(var(--choice-count, 3), minmax(0, 1fr)); gap: 11px; margin-top: 16px; }
+    .choice {
+      position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+      min-height: 87px; border: 2px solid #dde7de; border-radius: 15px; padding: 14px;
+      background: #fff; color: var(--ink); text-align: left; line-height: 1.35;
+    }
+    .choice:hover { border-color: #429570; }
+    .choice[aria-pressed="true"] { border-color: var(--green); background: #edf9ef; }
+    .choice[aria-pressed="true"]::after {
+      content: "✓"; display: grid; place-items: center; position: absolute; inset: 9px 9px auto auto;
+      width: 23px; height: 23px; border-radius: 50%; background: var(--green); color: #fff;
+      font-size: 15px; font-weight: 800;
+    }
+    .choices.is-highlighted .choice { border-color: #b36d22; box-shadow: 0 0 0 2px #f8e2c6; }
+    .choices.is-highlighted .choice[aria-pressed="true"] { border-color: var(--green); }
+    .choice strong { font-size: clamp(16px, 1.6vw, 21px); letter-spacing: -.025em; overflow-wrap: anywhere; }
+    .choice small { color: var(--soft-ink); font-size: 13px; margin-top: 3px; overflow-wrap: anywhere; }
+    .drink-art {
+      position: relative; display: grid; place-items: center; align-self: stretch; height: 105px;
+      background: var(--art-bg); border-radius: 11px; margin: -7px -7px 11px; overflow: hidden;
+    }
+    .cup { position: relative; width: 51px; height: 56px; border-radius: 5px 5px 19px 19px; background: var(--cup); isolation: isolate;
+      transform: rotate(-8deg); box-shadow: -6px 10px 0 #24393219, inset 7px 0 #ffffff27; }
+    .cup::before {
+      content: ""; position: absolute; width: 22px; height: 29px; right: -16px; top: 10px;
+      border: 6px solid var(--cup); border-left: 0; border-radius: 0 13px 13px 0;
+    }
+    .cup::after {
+      content: ""; position: absolute; inset: -5px 0 auto; height: 11px; background: var(--coffee);
+      border: 2px solid #ffffff65; border-radius: 50%;
+    }
+    .americano { --art-bg: #daeae3; --cup: #267056; --coffee: #3d2520; }
+    .latte { --art-bg: #f2e4cf; --cup: #a9653f; --coffee: #dfb58d; }
+    .chocolate { --art-bg: #efe0e0; --cup: #965c64; --coffee: #6b3c35; }
+    .help-area { margin-top: 17px; }
+    .hint-open { border-color: #b9d3c1; color: #155f43; }
+    .hint-box { margin-top: 9px; padding: 13px; border-radius: 13px; background: #eff7f0; border: 1px solid #daeadc; }
+    .hint-box strong { display: block; margin-bottom: 3px; color: #185a42; }
+    .hint-box .actions { margin-top: 8px; gap: 6px; }
+    .hint-box .button { font-size: 14px; min-height: 44px; padding-inline: 10px; }
+    .gentle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 11px;
+      margin-top: 9px; border: 1px solid #ecd4aa; border-radius: 12px; background: var(--amber-bg); color: #6d3614; }
+    .gentle .button { min-height: 44px; }
+    .checkout { padding: 14px 23px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .checkout .actions { justify-content: flex-end; }
+    .checkout .primary { min-width: 111px; }
+    .checkout p { color: var(--soft-ink); font-size: 14px; }
+    .checkout strong { display: block; font-size: 16px; color: var(--ink); }
+    .summary { display: grid; gap: 7px; margin-top: 16px; }
+    .summary div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; border-radius: 10px; background: #eff5ef; }
+    .summary dt { color: var(--soft-ink); }
+    .summary dd { font-weight: 750; text-align: right; }
+    .complete-box { margin-top: 17px; padding: 15px; border: 1px solid #d4e7d8; border-radius: 13px; background: #f1f9f2; }
+    .complete-box h3 { font-size: 17px; margin-bottom: 4px; }
+    .complete-box p { color: var(--soft-ink); }
+    .insight { display: grid; gap: 13px; }
+    .monitor { background: var(--dark); color: #f1f9f4; border-color: #29483a; padding: 16px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .panel-head h2, .timeline h2 { font-size: 19px; letter-spacing: -.025em; }
+    .monitor .button { min-height: 44px; color: #fff; background: #315746; border-color: #567564; padding-inline: 11px; }
+    .monitor .button:hover:not(:disabled) { background: #416d57; border-color: #88ac93; }
+    .monitor .button:disabled { opacity: .55; }
+    .monitor-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+    .camera, .axis { border: 1px solid var(--dark-line); min-width: 0; border-radius: 13px; overflow: hidden; }
+    .camera { position: relative; background: #10271f; min-height: 155px; aspect-ratio: 1.38; }
+    .camera video, .camera canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+    .camera .empty {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+      padding: 10px; color: var(--dark-text); font-size: 13px;
+      background: radial-gradient(ellipse at center, #244337, #10271f 75%);
+    }
+    .camera-icon { width: 31px; height: 22px; display: grid; place-items: center; border: 2px solid #a5cbb4; border-radius: 6px; }
+    .camera-icon::after { content: ""; width: 10px; height: 10px; border: 2px solid #a5cbb4; border-radius: 50%; }
+    .axis { background: #213e33; padding: 4px 5px 5px; display: flex; flex-direction: column; }
+    .axis canvas { display: block; width: 100%; height: 0; flex: 1 1 0; min-height: 113px; }
+    .coords { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 3px; font-weight: 750; padding: 1px 1px 3px; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .coords span:first-child { color: #aaf2cb; } .coords span:last-child { color: #ffd08d; }
+    .camera-note { min-height: 20px; margin-top: 7px; color: var(--dark-text); font-size: 13px; overflow-wrap: anywhere; }
+    .demo-controls { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+    .demo-controls .button { font-size: 13px; }
+    .demo-controls .button[aria-pressed="true"] { color: #143326; background: #a4e4bc; border-color: #a4e4bc; }
+    .chat { padding: 14px 16px; }
+    .chat-status { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .messages { height: 134px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 3px 2px 0; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .message { align-self: flex-start; max-width: 94%; border-radius: 4px 12px 12px 12px; padding: 8px 11px; background: #eef4ed; font-size: 15px; overflow-wrap: anywhere; }
+    .message.user { align-self: flex-end; background: #216246; color: #fff; border-radius: 12px 4px 12px 12px; }
+    .message small { display: block; font-size: 12px; font-weight: 730; margin-bottom: 3px; color: #365c48; }
+    .message.user small { color: #e1f6e8; }
+    .message .button { margin-top: 7px; font-size: 14px; }
+    .chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; margin-top: 8px; }
+    .chat-form input { min-width: 0; min-height: 48px; border: 1px solid #bdcfc2; border-radius: 11px; padding: 0 10px; color: var(--ink); background: #f9fcf8; }
+    .chat-form input::placeholder { color: #53685b; }
+    .chat-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; margin-top: 4px; }
+    .text-button { min-height: 44px; padding: 3px 4px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; color: var(--green); font-size: 13px; font-weight: 700; }
+    details { font-size: 13px; color: var(--soft-ink); }
+    summary { cursor: pointer; display: list-item; padding: 6px 0; }
+    .request pre { font: 13px/1.55 ui-monospace, Consolas, monospace; overflow: auto; max-height: 180px; padding: 8px; background: #f2f5f0; border-radius: 8px; }
+    .timeline { margin-top: 16px; padding: 15px 18px; }
+    .timeline-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 10px; }
+    .timeline canvas { height: 160px; width: 100%; display: block; }
+    .legend { margin-top: 2px; gap: 13px; font-size: 13px; color: var(--soft-ink); }
+    .legend span::before { content: ""; display: inline-block; vertical-align: middle; width: 13px; height: 3px; margin-right: 5px; background: var(--swatch); }
+    .events { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+    .events li { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #e4ebe3; overflow-wrap: anywhere; }
+    .events time { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--soft-ink); flex: none; }
+    .timeline-caption { font-size: 13px; color: var(--soft-ink); margin-top: 5px; }
+    .foot { margin-top: 10px; padding-block: 2px 12px; color: var(--soft-ink); font-size: 13px; }
+    .foot details p { max-width: 85ch; padding-block: 4px 8px; }
+    .foot a { color: var(--green); }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (max-width: 930px) {
+      .layout { grid-template-columns: 1fr; }
+      .order { min-height: 0; }
+      .order-body { min-height: 320px; }
+      .camera { max-height: 235px; aspect-ratio: 1.6; }
+      .messages { height: 155px; }
+    }
+    @media (max-width: 510px) {
+      .wrap { padding-inline: 13px; }
+      .topbar .wrap { min-height: 59px; }
+      .brand { font-size: 21px; gap: 6px; }
+      .brand-tile { width: 31px; height: 31px; border-radius: 9px; }
+      .top-actions .button { font-size: 13px; padding-inline: 8px; }
+      .top-actions { gap: 5px; }
+      .order-top { padding-inline: 12px; }
+      .order-body { padding-inline: 13px; min-height: 290px; }
+      .checkout { padding-inline: 12px; }
+      .choices { gap: 6px; }
+      .choice { padding: 9px; }
+      .drink-art { height: 81px; margin: -4px -4px 7px; }
+      .cup { transform: rotate(-8deg) scale(.78); }
+      .steps li { font-size: 12px; gap: 3px; }
+      .steps b { width: 16px; height: 16px; font-size: 10px; }
+      .monitor, .chat { padding: 12px; }
+      .timeline-grid { grid-template-columns: 1fr; gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <div class="brand"><span class="brand-tile" aria-hidden="true"><span class="loop"></span></span>CareLoop</div>
+      <div class="top-actions">
+        <button id="demo-toggle" type="button" class="button" aria-pressed="false">시연 모드</button>
+        <button id="reset" type="button" class="button">다시 시작</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">카페 주문 연습</h1>
+      <p>내 속도로 한 단계씩. 필요할 때만 힌트를 열어보세요.</p>
+    </section>
+    <div class="layout">
+      <section class="panel order" aria-labelledby="step-heading">
+        <div class="order-top">
+          <ol class="steps" id="steps" aria-label="주문 단계"></ol>
+        </div>
+        <div class="order-body">
+          <h2 id="step-heading" tabindex="-1"></h2>
+          <p id="step-sub" class="order-sub"></p>
+          <div id="step-content"></div>
+          <div id="help-area" class="help-area">
+            <button id="hint-toggle" type="button" class="button hint-open" aria-expanded="false" aria-controls="hint-box">힌트 보기</button>
+            <div id="hint-box" class="hint-box" hidden>
+              <strong id="hint-title"></strong>
+              <p id="hint-text"></p>
+              <div class="actions">
+                <button class="button" type="button" data-hint="short">짧은 힌트</button>
+                <button class="button" type="button" data-hint="detail">자세히 보기</button>
+                <button class="button" type="button" data-hint="none">혼자 해보기</button>
+              </div>
+            </div>
+            <div id="gentle" class="gentle" role="status" hidden>
+              <p>천천히 하셔도 돼요. 버튼을 보여드릴까요?</p>
+              <button class="button" id="gentle-open" type="button">보여주세요</button>
+              <button class="button" id="gentle-hide" type="button">혼자 해볼게요</button>
+            </div>
+          </div>
+        </div>
+        <div class="checkout">
+          <p id="order-preview"></p>
+          <div class="actions">
+            <button id="back" type="button" class="button">이전</button>
+            <button id="next" type="button" class="button primary">다음</button>
+          </div>
+        </div>
+        <div class="visually-hidden" id="order-announcement" role="status"></div>
+      </section>
+      <div class="insight">
+        <section class="panel monitor" aria-labelledby="monitor-title">
+          <div class="panel-head">
+            <h2 id="monitor-title">웹캠과 정서 좌표</h2>
+            <button id="camera-toggle" type="button" class="button" aria-pressed="false">웹캠 켜기</button>
+          </div>
+          <div class="monitor-grid">
+            <div class="camera">
+              <video id="video" autoplay playsinline muted hidden aria-label="실시간 웹캠 영상"></video>
+              <canvas id="landmarks" hidden aria-hidden="true"></canvas>
+              <div id="camera-empty" class="empty"><span class="camera-icon" aria-hidden="true"></span><span id="camera-placeholder">웹캠 꺼짐</span></div>
+            </div>
+            <div class="axis">
+              <canvas id="axis" role="img" aria-label="현재 정서 좌표. 가로축은 긍정·부정, 세로축은 각성·이완"></canvas>
+              <div class="coords">
+                <span>V <output id="valence">—</output></span>
+                <span>A <output id="arousal">—</output></span>
+              </div>
+            </div>
+          </div>
+          <p id="camera-note" class="camera-note" role="status">카메라 영상은 브라우저에서 분석합니다.</p>
+          <div id="demo-controls" class="demo-controls" aria-label="시연용 정서 조건" hidden>
+            <button type="button" class="button" data-preset="steady" aria-pressed="false">편안한 표정</button>
+            <button type="button" class="button" data-preset="strain" aria-pressed="false">긴장 표정</button>
+            <button type="button" class="button" data-preset="unknown" aria-pressed="false">측정 없음</button>
+          </div>
+        </section>
+        <section class="panel chat" aria-labelledby="chat-title">
+          <div class="panel-head">
+            <h2 id="chat-title">주문 도움</h2>
+            <div class="chat-status">
+              <span class="status" title="Gemini API 연결 전의 규칙 기반 응답입니다">예시 응답</span>
+              <span class="status" id="agreement" data-tone="neutral" aria-live="polite">비교 대기</span>
+            </div>
+          </div>
+          <div id="messages" class="messages" role="log" aria-label="주문 도움 대화" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form">
+            <label class="visually-hidden" for="chat-input">현재 상태나 궁금한 점</label>
+            <input id="chat-input" type="text" maxlength="240" placeholder="현재 상태나 궁금한 점을 적어보세요" autocomplete="off" required>
+            <button class="button primary" type="submit">보내기</button>
+          </form>
+          <div class="chat-tools">
+            <button id="example" class="text-button" type="button">예시 문장 입력</button>
+            <details class="request">
+              <summary>전송 시점 분석값</summary>
+              <pre id="request-preview">메시지를 보내면 분석값이 표시됩니다.</pre>
+            </details>
+          </div>
+        </section>
+      </div>
+    </div>
+    <section class="panel timeline" aria-labelledby="timeline-title">
+      <div class="panel-head"><h2 id="timeline-title">정서 변화와 주문 기록</h2></div>
+      <div class="timeline-grid">
+        <div>
+          <canvas id="timeline" role="img" aria-label="Valence와 Arousal 시간 변화 그래프"></canvas>
+          <div class="legend">
+            <span style="--swatch:#1a805c">Valence 긍정·부정</span>
+            <span style="--swatch:#a85b25">Arousal 각성·이완</span>
+            <span style="--swatch:#808c87">주문·도움 이벤트</span>
+          </div>
+          <p class="timeline-caption" id="timeline-caption">웹캠이나 시연 모드를 켜면 좌표가 기록돼요.</p>
+        </div>
+        <ol id="events" class="events" aria-label="최근 주문과 도움 기록"></ol>
+      </div>
+    </section>
+    <footer class="foot">
+      <details>
+        <summary>측정 방식과 데이터 처리</summary>
+        <p>MediaPipe Face Landmarker의 얼굴 움직임을 처음 측정한 표정과 비교해 V/A를 추정합니다. 얼굴 신호는 감정을 확정하거나 의료적 판단을 내리는 데 쓰이지 않습니다. 시연 값에는 별도 표시가 붙습니다.</p>
+        <p>카메라 영상과 랜드마크는 브라우저에서만 처리합니다. 웹캠을 켤 때 분석 모델을 내려받습니다. 주문과 대화 기록은 이 페이지의 실행 중에만 유지되고, 이 버전의 예시 응답은 외부 AI로 전송되지 않습니다.</p>
+      </details>
+    </footer>
+  </main>
+  <script>
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+    const steps = [
+      {
+        key: "drink", name: "음료", title: "어떤 음료를 드릴까요?", sub: "원하는 음료를 한 가지 골라주세요.",
+        short: "음료 카드 한 장을 눌러주세요.",
+        detail: "음료 카드를 누르면 선택 표시가 생겨요. 음료가 맞으면 아래의 ‘다음’을 눌러보세요.",
+        choices: [
+          { id: "americano", name: "아메리카노", description: "깔끔한 커피", price: 3500 },
+          { id: "latte", name: "카페라테", description: "부드러운 우유 커피", price: 4200 },
+          { id: "chocolate", name: "초콜릿", description: "달콤한 코코아", price: 4300 }
+        ]
+      },
+      {
+        key: "temperature", name: "온도", title: "음료의 온도를 골라주세요", sub: "따뜻한 음료와 차가운 음료 중 하나를 선택하세요.",
+        short: "‘따뜻하게’ 또는 ‘차갑게’를 눌러주세요.",
+        detail: "강조된 두 버튼 중 원하는 온도를 누르세요. 선택 표시가 생기면 아래의 ‘다음’을 눌러요.",
+        choices: [
+          { id: "hot", name: "따뜻하게", description: "얼음 없이 따뜻한 음료" },
+          { id: "iced", name: "차갑게", description: "얼음을 넣은 시원한 음료" }
+        ]
+      },
+      {
+        key: "size", name: "크기", title: "컵 크기를 골라주세요", sub: "기본 크기 또는 큰 크기를 선택하세요.",
+        short: "‘기본 크기’ 또는 ‘큰 크기’를 눌러주세요.",
+        detail: "기본 크기는 추가 금액이 없어요. 큰 크기는 700원이 추가돼요. 원하는 버튼을 누른 후 ‘다음’을 눌러요.",
+        choices: [
+          { id: "regular", name: "기본 크기", description: "추가 금액 없음", price: 0 },
+          { id: "large", name: "큰 크기", description: "700원 추가", price: 700 }
+        ]
+      },
+      {
+        key: "confirm", name: "확인", title: "주문 내용을 확인해 주세요", sub: "선택한 음료와 옵션이 맞으면 주문 연습을 마칠 수 있어요.",
+        short: "아래에서 음료, 온도, 크기를 확인해 주세요.",
+        detail: "내용이 맞으면 ‘연습 완료’를 누르세요. 옵션을 바꾸고 싶다면 ‘이전’으로 돌아갈 수 있어요."
+      }
+    ];
+    const presetValues = {
+      steady: { v: 0.38, a: -0.32, source: "시연", label: "편안한 표정" },
+      strain: { v: -0.47, a: 0.59, source: "시연", label: "긴장 표정" },
+      unknown: null
+    };
+    const agreementLabels = {
+      aligned: "일치", mismatch: "불일치 가능성", unknown: "판정 보류"
+    };
+    const money = new Intl.NumberFormat("ko-KR");
+    const rect = (n) => Math.max(-1, Math.min(1, n));
+    const shownValue = (n) => n === null ? "—" : (n >= 0 ? "+" : "") + n.toFixed(2);
+    const seconds = (ms) => Math.max(0, Math.floor(ms / 1000));
+    const timeLabel = (ms) => String(Math.floor(seconds(ms) / 60)).padStart(2, "0") + ":" + String(seconds(ms) % 60).padStart(2, "0");
+
+    function freshSession() {
+      return {
+        started: performance.now(), stepSince: performance.now(), step: 0, order: {},
+        hint: "none", helped: new Set(), completed: new Map(), events: [], samples: [],
+        gentle: false, prompted: new Set(), negativeSince: null, sentCount: 0
+      };
+    }
+
+    let session = freshSession();
+    let measurement = null;
+    let demo = false;
+    let preset = "steady";
+    let cameraState = "off";
+    let cameraStatusText = "";
+    let detectorPromise;
+    let stream;
+    let frameId;
+    let cameraVersion = 0;
+    let baseline = null;
+    let calibration = [];
+    let filtered = null;
+    let lastVideoTime = -1;
+    let previousFrame = -Infinity;
+    let lastFaceAt = -Infinity;
+    const video = $("video");
+    const landmarkCanvas = $("landmarks");
+    const timeline = $("timeline");
+    const axis = $("axis");
+    const messages = $("messages");
+    const elapsed = () => performance.now() - session.started;
+
+    function element(tag, className, value) {
+      const item = document.createElement(tag);
+      if (className) item.className = className;
+      if (value !== undefined) item.textContent = value;
+      return item;
+    }
+
+    function logEvent(label, chart = false) {
+      session.events.push({ t: elapsed(), label, chart });
+      renderEvents();
+      drawTimeline();
+    }
+
+    function recordSample() {
+      const snapshot = currentMeasurement();
+      if (!snapshot && (!session.samples.length || !session.samples.at(-1).source)) return;
+      session.samples.push({
+        t: elapsed(), v: snapshot?.v ?? null, a: snapshot?.a ?? null, source: snapshot?.source ?? null
+      });
+      if (session.samples.length > 900) session.samples.shift();
+      drawTimeline();
+    }
+
+    function renderEvents() {
+      const list = $("events");
+      list.replaceChildren();
+      for (const event of session.events.slice(-6).reverse()) {
+        const item = element("li");
+        const time = element("time", "", timeLabel(event.t));
+        time.dateTime = "PT" + seconds(event.t) + "S";
+        item.append(time, element("span", "", event.label));
+        list.append(item);
+      }
+    }
+
+    function selected(key) {
+      return steps.find((step) => step.key === key).choices.find((choice) => choice.id === session.order[key]);
+    }
+
+    function orderTotal() {
+      return (selected("drink")?.price ?? 0) + (selected("size")?.price ?? 0);
+    }
+
+    function renderSteps() {
+      const list = $("steps");
+      list.replaceChildren();
+      steps.forEach((step, index) => {
+        const complete = index < session.step;
+        const item = element("li", complete ? "done" : "");
+        if (index === session.step) item.setAttribute("aria-current", "step");
+        item.append(element("b", "", complete ? "✓" : String(index + 1)), document.createTextNode(step.name));
+        list.append(item);
+      });
+    }
+
+    function renderChoices(step) {
+      const grid = element("div", "choices");
+      grid.setAttribute("role", "group");
+      grid.setAttribute("aria-label", step.name + " 선택");
+      grid.style.setProperty("--choice-count", step.choices.length);
+      for (const option of step.choices) {
+        const button = element("button", "choice");
+        button.type = "button";
+        button.dataset.choice = option.id;
+        button.setAttribute("aria-pressed", String(session.order[step.key] === option.id));
+        if (step.key === "drink") {
+          const art = element("span", "drink-art " + option.id);
+          art.setAttribute("aria-hidden", "true");
+          art.append(element("span", "cup"));
+          button.append(art);
+        }
+        button.append(element("strong", "", option.name));
+        const caption = step.key === "drink" ? option.description + " · " + money.format(option.price) + "원" : option.description;
+        button.append(element("small", "", caption));
+        button.addEventListener("click", () => {
+          if (session.order[step.key] === option.id) return;
+          session.order[step.key] = option.id;
+          for (const item of grid.children) {
+            item.setAttribute("aria-pressed", String(item === button));
+          }
+          session.gentle = false;
+          renderHint();
+          renderCheckout();
+          $("order-announcement").textContent = option.name + " 선택됨.";
+        });
+        grid.append(button);
+      }
+      return grid;
+    }
+
+    function renderSummary() {
+      const list = element("dl", "summary");
+      const entries = [
+        ["음료", selected("drink")?.name],
+        ["온도", selected("temperature")?.name],
+        ["크기", selected("size")?.name],
+        ["연습 주문 금액", money.format(orderTotal()) + "원"]
+      ];
+      for (const [label, value] of entries) {
+        const row = element("div");
+        row.append(element("dt", "", label), element("dd", "", value ?? "선택 전"));
+        list.append(row);
+      }
+      return list;
+    }
+
+    function practiceSummary() {
+      const finished = steps.slice(0, 3).filter((step) => session.completed.has(step.key));
+      const assisted = finished.filter((step) => session.completed.get(step.key)).map((step) => step.name);
+      const independent = finished.filter((step) => !session.completed.get(step.key)).map((step) => step.name);
+      const result = [];
+      if (assisted.length) result.push(assisted.join("·") + " 선택은 힌트를 참고했어요.");
+      if (independent.length) result.push(independent.join("·") + " 선택은 직접 했어요.");
+      if (assisted.length) result.push("다음 연습에서는 " + assisted[0] + " 선택부터 혼자 시도해 보세요.");
+      return result.join(" ");
+    }
+
+    function renderOrder(moveFocus = false) {
+      const step = steps[session.step];
+      renderSteps();
+      $("step-heading").textContent = step?.title ?? "주문 연습을 마쳤어요";
+      $("step-sub").textContent = step?.sub ?? "선택한 음료와 이번 연습 기록을 확인해 보세요.";
+      const content = $("step-content");
+      content.replaceChildren(step?.choices ? renderChoices(step) : renderSummary());
+      if (!step) {
+        const result = element("div", "complete-box");
+        result.append(element("h3", "", "이번 연습 요약"), element("p", "", practiceSummary()));
+        content.append(result);
+      }
+      renderHint();
+      renderCheckout();
+      if (moveFocus) $("step-heading").focus({ preventScroll: true });
+    }
+
+    function renderCheckout() {
+      const step = steps[session.step];
+      $("back").hidden = session.step === 0 || !step;
+      $("next").textContent = !step ? "새로 연습" : step.key === "confirm" ? "연습 완료" : "다음";
+      $("next").disabled = Boolean(step?.choices && !session.order[step.key]);
+      const drink = selected("drink");
+      const detail = [selected("temperature")?.name, selected("size")?.name].filter(Boolean);
+      const preview = $("order-preview");
+      preview.replaceChildren(
+        element("strong", "", drink?.name ?? "선택한 음료 없음"),
+        document.createTextNode(drink ? [...detail, money.format(orderTotal()) + "원"].join(" · ") : "연습 주문")
+      );
+    }
+
+    function setHint(level) {
+      const step = steps[session.step];
+      if (!step) return;
+      if (session.hint !== level) {
+        session.hint = level;
+        if (level !== "none") session.helped.add(step.key);
+        logEvent(step.name + " · " + { detail: "상세 힌트 열기", short: "짧은 힌트 열기", none: "혼자 해보기" }[level], true);
+      }
+      session.gentle = false;
+      renderHint();
+    }
+
+    function renderHint() {
+      const step = steps[session.step];
+      $("help-area").hidden = !step;
+      if (!step) return;
+      const open = session.hint !== "none";
+      $("hint-toggle").setAttribute("aria-expanded", String(open));
+      $("hint-toggle").textContent = open ? "힌트 접기" : "힌트 보기";
+      $("hint-box").hidden = !open;
+      $("hint-title").textContent = session.hint === "detail" ? "자세한 안내" : "짧은 힌트";
+      $("hint-text").textContent = session.hint === "detail" ? step.detail : step.short;
+      $("gentle").hidden = !session.gentle;
+      document.querySelector(".choices")?.classList.toggle("is-highlighted", session.hint === "detail");
+      for (const button of $("hint-box").querySelectorAll("[data-hint]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.hint === session.hint));
+      }
+    }
+
+    function changeStep(delta) {
+      session.step += delta;
+      session.stepSince = performance.now();
+      session.hint = "none";
+      session.gentle = false;
+      session.negativeSince = null;
+      renderOrder(true);
+      $("order-announcement").textContent = $("step-heading").textContent;
+    }
+
+    function nextStep() {
+      const step = steps[session.step];
+      if (!step) { resetSession(); return; }
+      if (step.choices) {
+        if (!session.order[step.key]) return;
+        const usedHint = session.helped.has(step.key);
+        session.completed.set(step.key, usedHint);
+        logEvent(step.name + " 선택 완료 · " + (usedHint ? "힌트 참고" : "직접 진행"), true);
+      } else {
+        logEvent("주문 연습 완료", true);
+      }
+      changeStep(1);
+    }
+
+    function textSignal(text) {
+      const relief = /안\s*(?:어려워|어렵|불안|긴장)|(?:어렵|불안하|긴장되)지\s*않/gi;
+      const relieved = text.search(relief) !== -1;
+      const rest = text.replace(relief, "");
+      const concern = /편안하지\s*않|편하지\s*않|괜찮지\s*않|안\s*괜찮|할\s*수\s*없|모르겠|당황|긴장돼|불안|어려워|어렵|답답|부담|무섭|떨려/.test(rest);
+      const comfort = relieved || /편안해|편안합니다|기분(?:이|은)?\s*좋|기대돼|마음이 놓|잘할\s*수\s*있|자신\s*있/.test(rest.replace(/편안하지\s*않|편하지\s*않/g, ""));
+      return concern === comfort ? null : comfort ? 1 : -1;
+    }
+
+    function relationship(value, direction) {
+      if (!value || direction === null || Math.abs(value.v) < .23) return "unknown";
+      return Math.sign(value.v) === direction ? "aligned" : "mismatch";
+    }
+
+    function describeAffect(value) {
+      if (!value) return "측정 보류";
+      if (Math.abs(value.v) < .23) return "정서 방향 불명확";
+      return (value.v > 0 ? "긍정 방향" : "부정 방향") + " · " + (value.a >= 0 ? "높은 각성" : "낮은 각성") + " 추정";
+    }
+
+    function currentMeasurement() {
+      if (demo) return presetValues[preset];
+      return cameraState === "live" && performance.now() - lastFaceAt < 420 ? measurement : null;
+    }
+
+    function makeContext(text) {
+      const measured = currentMeasurement();
+      const agreement = relationship(measured, textSignal(text));
+      return {
+        step: steps[session.step]?.name ?? "완료",
+        text,
+        currentEmotion: describeAffect(measured),
+        valence: measured ? Number(measured.v.toFixed(2)) : null,
+        arousal: measured ? Number(measured.a.toFixed(2)) : null,
+        isIncongruent: agreement === "unknown" ? null : agreement === "mismatch",
+        agreement,
+        helpLevel: session.hint,
+        source: measured?.source ?? (demo ? "시연 · 측정 없음" : "측정 없음")
+      };
+    }
+
+    function exampleReply(context) {
+      const step = steps[session.step];
+      if (!step) return { text: practiceSummary(), offer: false };
+      const userDeclines = /혼자|도움.{0,7}필요\s*없|힌트.{0,5}필요\s*없/.test(context.text);
+      const asksHelp = !userDeclines && /도와|도움|힌트|보여\s*주|보여줘|어디를|어떻게|모르겠/.test(context.text);
+      if (asksHelp) return { text: step.short + " 버튼 위치를 함께 볼까요?", offer: true };
+      if (context.agreement === "mismatch") {
+        return { text: "천천히 하셔도 돼요. 지금은 " + step.name + " 단계예요. 버튼 위치를 보여드릴까요?", offer: true };
+      }
+      if (context.agreement === "aligned" && context.valence < 0) {
+        return { text: "한 단계씩 같이 볼 수 있어요. " + step.short + " 필요하시면 버튼 위치를 보여드릴게요.", offer: true };
+      }
+      if (context.agreement === "aligned" || userDeclines) {
+        return { text: "좋아요. 천천히 직접 골라보세요. 필요하면 언제든 힌트를 열 수 있어요.", offer: false };
+      }
+      return { text: "지금은 " + step.name + " 단계예요. 직접 해보시거나, 필요한 부분의 힌트를 열어보세요.", offer: false };
+    }
+
+    function addMessage(text, options = {}) {
+      const message = element("div", "message" + (options.user ? " user" : ""));
+      if (options.label) message.append(element("small", "", options.label));
+      message.append(element("p", "", text));
+      if (options.offer) {
+        const step = session.step;
+        const owner = session;
+        const button = element("button", "button", "버튼 위치 보기");
+        button.type = "button";
+        button.dataset.forStep = String(step);
+        button.addEventListener("click", () => {
+          if (session !== owner || step !== session.step) return;
+          setHint("detail");
+          $("hint-toggle").focus();
+        });
+        message.append(button);
+      }
+      messages.append(message);
+      if (messages.childElementCount > 40) messages.firstElementChild.remove();
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function sendMessage(event) {
+      event.preventDefault();
+      const input = $("chat-input");
+      const text = input.value.trim();
+      if (!text) return;
+      const context = makeContext(text);
+      const reply = exampleReply(context);
+      const badge = $("agreement");
+      badge.textContent = agreementLabels[context.agreement];
+      badge.dataset.tone = { mismatch: "attention", aligned: "active", unknown: "neutral" }[context.agreement];
+      $("request-preview").textContent = JSON.stringify(context, null, 2);
+      const label = context.source + " · V " + shownValue(context.valence) + " / A " + shownValue(context.arousal);
+      addMessage(text, { user: true, label });
+      addMessage(reply.text, { offer: reply.offer, label: "예시 응답 · " + agreementLabels[context.agreement] });
+      session.sentCount += 1;
+      logEvent("메시지 " + session.sentCount + " · " + agreementLabels[context.agreement], true);
+      input.value = "";
+      input.focus();
+    }
+
+    function syncOfferButtons() {
+      for (const button of messages.querySelectorAll("[data-for-step]")) {
+        button.disabled = Number(button.dataset.forStep) !== session.step;
+      }
+    }
+
+    function resetSession() {
+      stopCamera();
+      preset = "steady";
+      session = freshSession();
+      $("chat-input").value = "";
+      $("agreement").textContent = "비교 대기";
+      $("agreement").dataset.tone = "neutral";
+      $("request-preview").textContent = "메시지를 보내면 분석값이 표시됩니다.";
+      messages.replaceChildren();
+      addMessage("환영해요. 먼저 음료를 골라주세요. 어디서든 힌트를 열 수 있어요.");
+      renderOrder(true);
+      logEvent("주문 연습 시작");
+      recordSample();
+      renderMonitor();
+    }
+
+    function toggleDemo() {
+      stopCamera();
+      demo = !demo;
+      session.negativeSince = null;
+      session.gentle = false;
+      renderHint();
+      session.samples.push({ t: elapsed(), v: null, a: null, source: null });
+      recordSample();
+      logEvent(demo ? "시연 데이터 시작 · " + (presetValues[preset]?.label ?? "측정 없음") : "시연 데이터 종료", true);
+      renderMonitor();
+    }
+
+    function renderMonitor() {
+      $("demo-toggle").setAttribute("aria-pressed", String(demo));
+      $("demo-controls").hidden = !demo;
+      for (const button of $("demo-controls").querySelectorAll("[data-preset]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.preset === preset));
+      }
+      const active = cameraState === "live" || cameraState === "starting";
+      const cameraButton = $("camera-toggle");
+      cameraButton.setAttribute("aria-pressed", String(active));
+      cameraButton.textContent = active ? "웹캠 끄기" : "웹캠 켜기";
+      cameraButton.disabled = demo;
+      video.hidden = cameraState !== "live";
+      landmarkCanvas.hidden = video.hidden;
+      $("camera-empty").hidden = !video.hidden;
+      $("camera-placeholder").textContent = demo ? "시연 데이터 사용 중" : cameraState === "starting" ? "웹캠 준비 중" : "웹캠 꺼짐";
+      const value = currentMeasurement();
+      const note = demo ? "시연 데이터 · " + (presetValues[preset]?.label ?? "측정 없음") :
+        cameraStatusText || "카메라 영상은 브라우저에서 분석합니다.";
+      if ($("camera-note").textContent !== note) $("camera-note").textContent = note;
+      $("valence").textContent = shownValue(value?.v ?? null);
+      $("arousal").textContent = shownValue(value?.a ?? null);
+      drawAxis();
+    }
+
+    async function getLandmarker() {
+      if (!detectorPromise) {
+        const version = "0.10.32";
+        const base = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + version;
+        detectorPromise = (async () => {
+          const { FaceLandmarker, FilesetResolver } = await import(base + "/vision_bundle.mjs");
+          const fileset = await FilesetResolver.forVisionTasks(base + "/wasm");
+          return FaceLandmarker.createFromOptions(fileset, {
+            baseOptions: {
+              modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+              delegate: "CPU"
+            },
+            runningMode: "VIDEO",
+            numFaces: 1,
+            outputFaceBlendshapes: true,
+            minFaceDetectionConfidence: 0.5,
+            minFacePresenceConfidence: 0.5,
+            minTrackingConfidence: 0.5
+          });
+        })().catch((error) => {
+          detectorPromise = undefined;
+          throw error;
+        });
+      }
+      return detectorPromise;
+    }
+
+    function stopCamera(note = "") {
+      cameraVersion += 1;
+      if (frameId !== undefined) cancelAnimationFrame(frameId);
+      frameId = undefined;
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = undefined;
+      video.srcObject = null;
+      landmarkCanvas.getContext("2d").clearRect(0, 0, landmarkCanvas.width, landmarkCanvas.height);
+      measurement = null;
+      baseline = null;
+      calibration = [];
+      filtered = null;
+      previousFrame = -Infinity;
+      lastFaceAt = -Infinity;
+      lastVideoTime = -1;
+      cameraState = "off";
+      cameraStatusText = note;
+      session.negativeSince = null;
+      renderMonitor();
+    }
+
+    async function startCamera() {
+      if (demo || cameraState !== "off") return;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        stopCamera("웹캠을 사용하려면 localhost 또는 HTTPS에서 열어주세요. 시연 모드는 계속 사용할 수 있어요.");
+        return;
+      }
+      const invocation = ++cameraVersion;
+      cameraState = "starting";
+      cameraStatusText = "카메라 권한을 확인하고 있어요.";
+      renderMonitor();
+      try {
+        const requested = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        if (cameraVersion !== invocation) {
+          requested.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        stream = requested;
+        video.srcObject = requested;
+        cameraStatusText = "얼굴 분석 모델을 불러오고 있어요.";
+        renderMonitor();
+        const detector = await getLandmarker();
+        if (cameraVersion !== invocation) return;
+        await video.play();
+        if (cameraVersion !== invocation) return;
+        requested.getVideoTracks().forEach((track) => track.addEventListener("ended", () => {
+          if (cameraVersion === invocation) {
+            stopCamera("카메라 연결이 종료됐어요. 다음 단계와 힌트는 계속 사용할 수 있어요.");
+            recordSample();
+            logEvent("카메라 연결 종료", true);
+          }
+        }));
+        cameraState = "live";
+        cameraStatusText = "정면을 편하게 바라봐 주세요. 기준 표정을 확인하고 있어요.";
+        renderMonitor();
+        logEvent("실시간 웹캠 시작", true);
+        frameId = requestAnimationFrame((now) => runCameraFrame(now, detector, invocation));
+      } catch (error) {
+        if (cameraVersion !== invocation) return;
+        const reason = error.name === "NotAllowedError" ? "카메라 권한이 허용되지 않았어요." :
+          error.name === "NotFoundError" ? "연결된 카메라를 찾지 못했어요." :
+            error.name === "NotReadableError" ? "카메라를 열 수 없어요. 다른 앱에서 사용 중인지 확인해 주세요." :
+              "얼굴 분석을 시작할 수 없어요. 네트워크와 카메라 연결을 확인해 주세요.";
+        console.warn("CareLoop camera:", error);
+        stopCamera(reason + " 주문 연습과 시연 모드는 계속 사용할 수 있어요.");
+        logEvent("웹캠 시작 실패", true);
+      }
+    }
+
+    function drawLandmarks(points) {
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      if (!w || !h) return;
+      if (landmarkCanvas.width !== w || landmarkCanvas.height !== h) {
+        landmarkCanvas.width = w;
+        landmarkCanvas.height = h;
+      }
+      const ctx = landmarkCanvas.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+      if (!points?.length) return;
+      ctx.fillStyle = "#8affcc";
+      ctx.beginPath();
+      const radius = Math.max(0.85, w / 550);
+      for (const point of points) {
+        const x = point.x * w;
+        const y = point.y * h;
+        ctx.moveTo(x + radius, y);
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+
+    function extractFeatures(categories) {
+      const scores = new Map(categories.map((item) => [item.categoryName, item.score]));
+      const mean = (...names) => names.reduce((sum, key) => sum + (scores.get(key) ?? 0), 0) / names.length;
+      const smile = mean("mouthSmileLeft", "mouthSmileRight");
+      const browLower = mean("browDownLeft", "browDownRight");
+      const frown = mean("mouthFrownLeft", "mouthFrownRight");
+      const eyeWide = mean("eyeWideLeft", "eyeWideRight");
+      const browInner = mean("browInnerUp");
+      return {
+        valence: 1.1 * smile - 0.45 * browLower - 0.4 * frown,
+        motion: .32 * eyeWide + .23 * browInner + .17 * browLower + .16 * mean("jawOpen") + .12 * smile
+      };
+    }
+
+    function analyzeFrame(result, now) {
+      const points = result.faceLandmarks?.[0];
+      const shapes = result.faceBlendshapes?.[0]?.categories;
+      drawLandmarks(points);
+      if (!points?.length || !shapes?.length) {
+        measurement = null;
+        filtered = null;
+        session.negativeSince = null;
+        if (!baseline) calibration = [];
+        cameraStatusText = "얼굴 추적 대기 · 카메라를 정면으로 바라봐 주세요.";
+        return;
+      }
+      lastFaceAt = now;
+      const features = extractFeatures(shapes);
+      if (!baseline) {
+        calibration.push(features);
+        if (calibration.length < 14) {
+          cameraStatusText = "기준 표정 확인 중 · 편하게 정면을 바라봐 주세요.";
+          return;
+        }
+        baseline = {
+          valence: calibration.reduce((acc, item) => acc + item.valence, 0) / calibration.length,
+          motion: calibration.reduce((acc, item) => acc + item.motion, 0) / calibration.length
+        };
+        calibration = [];
+      }
+      const v = rect(2.35 * (features.valence - baseline.valence));
+      const a = rect(4.2 * (features.motion - baseline.motion) - .24);
+      filtered = filtered ? { v: .75 * filtered.v + .25 * v, a: .75 * filtered.a + .25 * a } : { v, a };
+      measurement = { ...filtered, source: "웹캠" };
+      cameraStatusText = "웹캠 분석 중 · 얼굴 움직임을 바탕으로 추정해요.";
+      considerGentleHelp(now, measurement);
+    }
+
+    function considerGentleHelp(now, value) {
+      const step = steps[session.step];
+      if (!step?.choices || session.order[step.key] || session.prompted.has(step.key) || session.hint !== "none") return;
+      if (value.v >= -.26 || value.a <= .12) {
+        session.negativeSince = null;
+        return;
+      }
+      session.negativeSince ??= now;
+      if (now - session.negativeSince < 1900 || now - session.stepSince < 7000) return;
+      session.gentle = true;
+      session.prompted.add(step.key);
+      logEvent(step.name + " · 도움 제안", true);
+      renderHint();
+    }
+
+    function runCameraFrame(now, detector, invocation) {
+      if (cameraVersion !== invocation || cameraState !== "live") return;
+      try {
+        if (video.readyState >= 2 && video.currentTime !== lastVideoTime && now - previousFrame >= 85) {
+          previousFrame = now;
+          lastVideoTime = video.currentTime;
+          analyzeFrame(detector.detectForVideo(video, now), now);
+          renderMonitor();
+        }
+        frameId = requestAnimationFrame((next) => runCameraFrame(next, detector, invocation));
+      } catch (error) {
+        console.warn("CareLoop face analysis:", error);
+        detectorPromise = undefined;
+        try { detector.close(); } catch { /* The detector may already be closed. */ }
+        stopCamera("얼굴 분석이 중단됐어요. 웹캠을 다시 켜거나 시연 모드를 사용해 주세요.");
+        recordSample();
+        logEvent("실시간 얼굴 분석 중단", true);
+      }
+    }
+
+    function chartContext(canvas) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w < 1 || h < 1) return null;
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const pixelWidth = Math.round(w * ratio);
+      const pixelHeight = Math.round(h * ratio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function line(ctx, x1, y1, x2, y2) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    function drawAxis() {
+      const canvas = chartContext(axis);
+      if (!canvas) return;
+      const { ctx, w, h } = canvas;
+      const ox = w / 2;
+      const oy = h / 2;
+      const dx = Math.max(20, ox - 22);
+      const dy = Math.max(18, oy - 18);
+      ctx.fillStyle = "#294a3b";
+      ctx.fillRect(ox, oy, dx, dy);
+      ctx.fillStyle = "#443c30";
+      ctx.fillRect(ox - dx, oy - dy, dx, dy);
+      ctx.strokeStyle = "#668072";
+      ctx.lineWidth = 1;
+      line(ctx, ox - dx, oy, ox + dx, oy);
+      line(ctx, ox, oy - dy, ox, oy + dy);
+      ctx.fillStyle = "#d1e2d8";
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("각성", ox, 12);
+      ctx.fillText("이완", ox, h - 4);
+      ctx.fillText("−V", 10, oy - 5);
+      ctx.fillText("+V", w - 10, oy - 5);
+      const value = currentMeasurement();
+      if (!value) return;
+      const x = ox + dx * value.v;
+      const y = oy - dy * value.a;
+      ctx.fillStyle = "#acf4cf";
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fcfffd";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    function drawTimeline() {
+      const canvas = chartContext(timeline);
+      if (!canvas) return;
+      const { ctx, w, h } = canvas;
+      const right = w - 9;
+      const left = 33;
+      const top = 13;
+      const bottom = h - 24;
+      const floor = Math.max(0, elapsed() - 90_000);
+      const ceil = Math.max(elapsed(), 25_000);
+      const xp = (value) => left + (value - floor) / (ceil - floor) * (right - left);
+      const yp = (value) => top + (1 - value) / 2 * (bottom - top);
+      ctx.font = "11px system-ui, sans-serif";
+      for (const value of [1, .5, 0, -.5, -1]) {
+        ctx.strokeStyle = value === 0 ? "#b6c6bb" : "#e4ece4";
+        line(ctx, left, yp(value), right, yp(value));
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#476050";
+        ctx.fillText(value > 0 ? "+" + value : String(value), left - 6, yp(value) + 3);
+      }
+      ctx.textAlign = "center";
+      for (let index = 0; index <= 4; index += 1) {
+        const t = floor + (ceil - floor) * index / 4;
+        ctx.fillStyle = "#476050";
+        ctx.fillText(timeLabel(t), Math.min(w - 16, xp(t)), h - 5);
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left - 2, top - 3, right - left + 4, bottom - top + 6);
+      ctx.clip();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = "#829088";
+      for (const event of session.events) {
+        if (event.chart && event.t >= floor) line(ctx, xp(event.t), top, xp(event.t), bottom);
+      }
+      ctx.setLineDash([]);
+      const data = session.samples.filter((sample, index, all) => sample.t >= floor || (all[index + 1]?.t ?? -1) >= floor);
+      for (const [key, color] of [["v", "#1a805c"], ["a", "#a85b25"]]) {
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.25;
+        ctx.beginPath();
+        let previous = null;
+        for (const sample of data) {
+          if (sample[key] === null) { previous = null; continue; }
+          const x = xp(sample.t);
+          const y = yp(sample[key]);
+          if (previous && previous.source === sample.source) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+          previous = sample;
+        }
+        ctx.stroke();
+        if (previous) {
+          ctx.beginPath();
+          ctx.arc(xp(previous.t), yp(previous[key]), 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      const sources = new Set(data.map((sample) => sample.source).filter(Boolean));
+      $("timeline-caption").textContent = sources.size
+        ? "표시 구간 · " + [...sources].join(" 및 ") + " · 점선은 주문과 도움 사용 시점"
+        : "웹캠이나 시연 모드를 켜면 좌표가 기록돼요.";
+    }
+
+    $("hint-toggle").addEventListener("click", () => setHint(session.hint === "none" ? "detail" : "none"));
+    $("hint-box").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-hint]");
+      if (!button) return;
+      setHint(button.dataset.hint);
+      if (button.dataset.hint === "none") $("hint-toggle").focus();
+    });
+    $("gentle-open").addEventListener("click", () => {
+      setHint("detail");
+      $("hint-toggle").focus();
+    });
+    $("gentle-hide").addEventListener("click", () => {
+      session.gentle = false;
+      const step = steps[session.step];
+      if (step) logEvent(step.name + " · 도움 제안을 닫음");
+      renderHint();
+      $("hint-toggle").focus();
+    });
+    $("next").addEventListener("click", () => { nextStep(); syncOfferButtons(); });
+    $("back").addEventListener("click", () => {
+      if (session.step > 0 && session.step < steps.length) {
+        changeStep(-1);
+        logEvent("이전 단계 · " + steps[session.step].name);
+        syncOfferButtons();
+      }
+    });
+    $("reset").addEventListener("click", resetSession);
+    $("demo-toggle").addEventListener("click", toggleDemo);
+    $("demo-controls").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-preset]");
+      if (!button || !demo || preset === button.dataset.preset) return;
+      preset = button.dataset.preset;
+      session.samples.push({ t: elapsed(), v: null, a: null, source: null });
+      recordSample();
+      logEvent("시연 조건 · " + (presetValues[preset]?.label ?? "측정 없음"), true);
+      renderMonitor();
+    });
+    $("camera-toggle").addEventListener("click", () => {
+      if (cameraState === "off") void startCamera();
+      else {
+        stopCamera();
+        recordSample();
+        logEvent("웹캠 끄기", true);
+      }
+    });
+    $("chat-form").addEventListener("submit", sendMessage);
+    $("example").addEventListener("click", () => {
+      $("chat-input").value = "지금은 편안해요. 혼자 계속할 수 있어요.";
+      $("chat-input").focus();
+    });
+    window.addEventListener("pagehide", () => stopCamera());
+    const canvasSize = new ResizeObserver(() => { drawAxis(); drawTimeline(); });
+    canvasSize.observe(axis);
+    canvasSize.observe(timeline);
+    setInterval(recordSample, 900);
+
+    resetSession();
+  </script>
+</body>
+</html>
