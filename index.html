@@ -925,15 +925,32 @@
     function extractFeatures(categories) {
       const scores = new Map(categories.map((item) => [item.categoryName, item.score]));
       const mean = (...names) => names.reduce((sum, key) => sum + (scores.get(key) ?? 0), 0) / names.length;
-      const smile = mean("mouthSmileLeft", "mouthSmileRight");
-      const browLower = mean("browDownLeft", "browDownRight");
-      const frown = mean("mouthFrownLeft", "mouthFrownRight");
-      const eyeWide = mean("eyeWideLeft", "eyeWideRight");
-      const browInner = mean("browInnerUp");
       return {
-        valence: 1.1 * smile - 0.45 * browLower - 0.4 * frown,
-        motion: .32 * eyeWide + .23 * browInner + .17 * browLower + .16 * mean("jawOpen") + .12 * smile
+        smile: mean("mouthSmileLeft", "mouthSmileRight"),
+        browLower: mean("browDownLeft", "browDownRight"),
+        frown: mean("mouthFrownLeft", "mouthFrownRight"),
+        eyeWide: mean("eyeWideLeft", "eyeWideRight"),
+        browInner: mean("browInnerUp"),
+        jawOpen: mean("jawOpen"),
+        lipPress: mean("mouthPressLeft", "mouthPressRight"),
+        lipStretch: mean("mouthStretchLeft", "mouthStretchRight")
       };
+    }
+
+    function estimateAffect(features, neutral) {
+      const change = (name) => features[name] - neutral[name];
+      const increase = (name) => Math.max(0, change(name) - .02);
+      const smile = increase("smile");
+      const browLower = increase("browLower");
+      const frown = increase("frown");
+      const eyeAndBrow = Math.max(browLower, .75 * increase("browInner"), .60 * increase("eyeWide"));
+      const mouth = Math.max(frown, increase("lipPress"), increase("lipStretch"));
+      // Reinforce tension when changes around the eyes or brows and mouth occur together.
+      const tension = Math.min(eyeAndBrow, mouth);
+      const valence = 1.1 * smile - .70 * browLower - .55 * frown - .85 * tension;
+      const activation = .32 * change("eyeWide") + .23 * change("browInner") +
+        .17 * change("browLower") + .16 * change("jawOpen") + .07 * smile + .82 * tension;
+      return { v: rect(2.35 * valence), a: rect(4.2 * activation - .24) };
     }
 
     function analyzeFrame(result, now) {
@@ -956,14 +973,13 @@
           cameraStatusText = "기준 표정 확인 중 · 편하게 정면을 바라봐 주세요.";
           return;
         }
-        baseline = {
-          valence: calibration.reduce((acc, item) => acc + item.valence, 0) / calibration.length,
-          motion: calibration.reduce((acc, item) => acc + item.motion, 0) / calibration.length
-        };
+        baseline = Object.fromEntries(Object.keys(features).map((name) => {
+          const total = calibration.reduce((sum, frame) => sum + frame[name], 0);
+          return [name, total / calibration.length];
+        }));
         calibration = [];
       }
-      const v = rect(2.35 * (features.valence - baseline.valence));
-      const a = rect(4.2 * (features.motion - baseline.motion) - .24);
+      const { v, a } = estimateAffect(features, baseline);
       filtered = filtered ? { v: .75 * filtered.v + .25 * v, a: .75 * filtered.a + .25 * a } : { v, a };
       measurement = { ...filtered, source: "웹캠" };
       cameraStatusText = "웹캠 분석 중 · 얼굴 움직임을 바탕으로 추정해요.";
